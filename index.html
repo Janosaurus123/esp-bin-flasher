@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>ESP Web Installer</title>
+</head>
+<body style="font-family: Arial; text-align:center; margin-top:50px;">
+
+<h2>ESP32 Firmware Installer</h2>
+<button id="connect">Connect & Install</button>
+<p id="status"></p>
+
+<script type="module">
+import { ESPLoader, Transport } from "https://unpkg.com/esptool-js@latest/dist/web/index.js";
+
+const button = document.getElementById("connect");
+const status = document.getElementById("status");
+
+button.addEventListener("click", async () => {
+  try {
+    status.innerText = "Select your ESP32 device...";
+
+    const port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+
+    const transport = new Transport(port);
+    const loader = new ESPLoader({ transport, baudrate: 115200 });
+
+    status.innerText = "Connecting to ESP...";
+    await loader.main();
+
+    status.innerText = "Downloading firmware...";
+    const response = await fetch("firmware.bin");
+    const data = await response.arrayBuffer();
+
+    status.innerText = "Flashing...";
+    await loader.writeFlash({
+      fileArray: [{ data: data, address: 0x1000 }],
+      flashSize: "4MB"
+    });
+
+    status.innerText = "✅ Done! Reboot your ESP.";
+  } catch (err) {
+    status.innerText = "❌ Error: " + err;
+  }
+});
+</script>
+
+</body>
+</html>
